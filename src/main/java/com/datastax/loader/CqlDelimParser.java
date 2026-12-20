@@ -188,8 +188,16 @@ public class CqlDelimParser {
         String[] table_elements = table_parser.parseLine(table_string);
         tablename = table_elements[0];
         
-        String schemaString = table_string.substring(tablename.length() + 1, 
-                                                     table_string.length() - 1);
+        String schemaString = null;
+        if (table_string.indexOf('(') >= 0) {
+            schemaString = table_string.substring(tablename.length() + 1, 
+                                                  table_string.length() - 1).trim();
+            if (schemaString.isEmpty())
+                schemaString = null;
+        }
+        else {
+            tablename = table_string.trim();
+        }
 
         sbl = schemaBits(schemaString, session);
     }
@@ -222,9 +230,13 @@ public class CqlDelimParser {
             settings.setKeepEscapeSequences(true);
 	    settings.setMaxCharsPerColumn(-1);
             CsvParser parser = new CsvParser(settings);
-            String[] tlist = parser.parseLine(in);
-            for (int i = 0; i < tlist.length; i++)
-                inList.add(tlist[i].trim());
+            String[] tlist = parser.parseLine(in.replace('\r', ' ').replace('\n', ' '));
+            if (null != tlist) {
+                for (String col : tlist) {
+                    if (null != col && !col.trim().isEmpty())
+                        inList.add(col.trim());
+                }
+            }
         }
         else {
             for (ColumnMetadata cm : tm.getColumns())
